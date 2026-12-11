@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promotech UTM Builder</title>
+<style>
+:root {color-scheme:light; --ink:#142438; --muted:#52647a; --accent:#1759bf; --line:#d5dfeb; font-family:system-ui,-apple-system,sans-serif;}
+*{box-sizing:border-box} body{margin:0;background:#f1f5fa;color:var(--ink)} main{max-width:760px;margin:40px auto;padding:0 20px} header{margin-bottom:24px} .brand{font-size:.78rem;font-weight:800;letter-spacing:.14em;color:var(--accent)} h1{font-size:clamp(1.9rem,5vw,2.7rem);margin:.4rem 0} p{line-height:1.55;color:var(--muted)} section{background:white;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 5px 24px #162c4610} label{display:block;font-weight:650;font-size:.9rem;margin:14px 0 6px} input,select,textarea,button{font:inherit} input,select,textarea{width:100%;border:1px solid #aebdd0;border-radius:8px;padding:11px;background:#fff;color:var(--ink)} input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #82b4ff;outline-offset:2px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px} button{border:1px solid var(--accent);border-radius:8px;padding:11px 18px;font-weight:650;background:var(--accent);color:white;cursor:pointer} button.secondary{background:white;color:var(--accent)} button:disabled{opacity:.5;cursor:not-allowed} textarea{resize:vertical;min-height:94px;overflow-wrap:anywhere} .hint{font-size:.82rem;margin:5px 0}.status{min-height:1.5em;margin:10px 0 0;font-size:.9rem} .error{color:#a52525} footer{font-size:.82rem;color:var(--muted);margin:18px 0} @media(max-width:520px){main{margin:24px auto}section{padding:16px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">PROMOTECH / DIGITAL MARKETING LAB</div><h1>UTM Builder</h1><p>Create campaign tracking links for analytics and advertising. Your inputs are processed locally in your browser.</p></header>
+<section aria-label="Campaign link builder">
+<form id="builder">
+<label for="destination">Destination URL *</label><input id="destination" type="url" placeholder="https://example.com/landing-page" required>
+<p class="hint">Include https:// or http://.</p>
+<label for="preset">Campaign preset</label><select id="preset"><option value="">Custom / choose a preset</option><option value="google">Google Ads</option><option value="facebook">Facebook Ads</option><option value="instagram">Instagram Ads</option><option value="email">Email newsletter</option><option value="tiktok">TikTok Ads</option></select>
+<div class="grid">
+<div><label for="source">Source (utm_source) *</label><input id="source" placeholder="google" required></div>
+<div><label for="medium">Medium (utm_medium) *</label><input id="medium" placeholder="cpc" required></div>
+<div><label for="campaign">Campaign (utm_campaign) *</label><input id="campaign" placeholder="winter_sale" required></div>
+<div><label for="content">Content (utm_content)</label><input id="content" placeholder="banner_a"></div>
+<div><label for="term">Term (utm_term)</label><input id="term" placeholder="running shoes"></div>
+<div><label for="campaignId">Campaign ID (utm_id)</label><input id="campaignId" placeholder="campaign_001"></div>
+</div>
+<div class="actions"><button type="submit">Generate link</button><button type="reset" class="secondary">Reset</button></div>
+<label for="result">Generated URL</label><textarea id="result" readonly placeholder="Your tracking link will appear here"></textarea>
+<div class="actions"><button type="button" class="secondary" id="copy" disabled>Copy link</button></div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+</form></section>
+<footer>Promotech Greece · Open-source utility · MIT license. No tracking scripts, external libraries or accounts required.</footer>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fields = {source:'utm_source',medium:'utm_medium',campaign:'utm_campaign',content:'utm_content',term:'utm_term',campaignId:'utm_id'};
+const presets = {google:['google','cpc'],facebook:['facebook','paid_social'],instagram:['instagram','paid_social'],email:['newsletter','email'],tiktok:['tiktok','paid_social']};
+function buildUrl(destination, values) {
+  const url = new URL(destination.trim());
+  if (!['http:','https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS destination.');
+  if (url.username || url.password) throw new Error('Do not include credentials in a URL.');
+  for (const key of ['source','medium','campaign']) if (!values[key]?.trim()) throw new Error('Fill in source, medium and campaign.');
+  for (const [key,param] of Object.entries(fields)) {
+    const value = (values[key] || '').trim();
+    if(value) url.searchParams.set(param,value); else url.searchParams.delete(param);
+  }
+  return url.href;
+}
+function status(message, error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
+function clearResult(){$('result').value='';$('copy').disabled=true;status('');}
+$('preset').addEventListener('change',()=>{const p=presets[$('preset').value];if(p){$('source').value=p[0];$('medium').value=p[1];}clearResult();});
+$('builder').addEventListener('input',e=>{if(e.target.id!=='result')clearResult();});
+$('builder').addEventListener('submit',e=>{e.preventDefault();clearResult();try{const values=Object.fromEntries(Object.keys(fields).map(k=>[k,$(k).value]));$('result').value=buildUrl($('destination').value,values);$('copy').disabled=false;status('Tracking link generated.');}catch(error){status(error.message==='Invalid URL'?'Enter a valid destination URL.':error.message,true);}});
+$('builder').addEventListener('reset',clearResult);
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('result').value);status('Link copied.');}catch{ $('result').focus();$('result').select();status('Link selected. Press Ctrl+C or Command+C to copy.'); }});
+</script></body></html>
